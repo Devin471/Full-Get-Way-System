@@ -98,47 +98,28 @@ const register = async (req, res) => {
             }
         }
 
-        // Create new user
+        // Create new user and generate token so accounts are usable immediately
         const user = new User(userData);
         await user.save();
 
-        // Response based on role
-        if (role === 'scientist') {
-            // Scientists need approval
-            return res.status(201).json({
-                status: 'success',
-                message: 'Registration successful. Pending approval from organization owner.',
-                data: {
-                    user: {
-                        id: user._id,
-                        name: user.name,
-                        email: user.email,
-                        role: user.role,
-                        organizationId: user.organizationId,
-                        isApproved: user.isApproved
-                    }
-                }
-            });
-        } else {
-            // Customers are auto-approved, generate token
-            const token = generateToken(user._id, user.role);
+        const token = generateToken(user._id, user.role, user.organizationId);
 
-            return res.status(201).json({
-                status: 'success',
-                message: 'Registration successful',
-                data: {
-                    user: {
-                        id: user._id,
-                        name: user.name,
-                        email: user.email,
-                        role: user.role,
-                        isApproved: user.isApproved,
-                        profile: user.profile || null
-                    },
-                    token
-                }
-            });
-        }
+        return res.status(201).json({
+            status: 'success',
+            message: 'Registration successful',
+            data: {
+                user: {
+                    id: user._id,
+                    name: user.name,
+                    email: user.email,
+                    role: user.role,
+                    organizationId: user.organizationId,
+                    isApproved: user.isApproved,
+                    profile: user.profile || null
+                },
+                token
+            }
+        });
 
     } catch (error) {
         console.error('Registration error:', error);
@@ -205,13 +186,7 @@ const login = async (req, res) => {
             });
         }
 
-        // Check approval status for scientists
-        if (user.role === 'scientist' && !user.isApproved) {
-            return res.status(403).json({
-                status: 'error',
-                message: 'Your account is pending approval by the organization owner.'
-            });
-        }
+        // Approval flow removed: accounts are usable immediately
 
         // Update last login
         await user.updateLastLogin();

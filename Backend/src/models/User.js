@@ -127,10 +127,8 @@ const userSchema = new mongoose.Schema({
     },
     isApproved: {
         type: Boolean,
-        default: function () {
-            // Auto-approve customers, require approval for scientists
-            return this.role === 'customer';
-        }
+        // Default to true so accounts are usable immediately (removes manual approval flow)
+        default: true
     },
     lastLogin: {
         type: Date
