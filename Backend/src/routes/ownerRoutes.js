@@ -1,6 +1,7 @@
 const express = require('express');
 const User = require('../models/User');
 const { protect, authorizeRoles } = require('../middleware/authMiddleware');
+const { approveUser, disapproveUser, getPendingUsers } = require('../controllers/ownerController');
 
 const router = express.Router();
 
@@ -221,5 +222,26 @@ router.get('/scientists', protect, authorizeRoles('owner'), async (req, res) => 
         });
     }
 });
+
+/**
+ * @route   GET /api/owner/pending-users
+ * @desc    Get all users waiting for admin approval
+ * @access  Private (Owner only)
+ */
+router.get('/pending-users', protect, authorizeRoles('owner'), getPendingUsers);
+
+/**
+ * @route   POST /api/owner/approve-user/:id
+ * @desc    Approve any user account
+ * @access  Private (Owner only)
+ */
+router.post('/approve-user/:id', protect, authorizeRoles('owner'), approveUser);
+
+/**
+ * @route   POST /api/owner/disapprove-user/:id
+ * @desc    Disapprove (or disable) any user account
+ * @access  Private (Owner only)
+ */
+router.post('/disapprove-user/:id', protect, authorizeRoles('owner'), disapproveUser);
 
 module.exports = router;

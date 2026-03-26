@@ -132,7 +132,7 @@ const SignIn = () => {
         <CardHeader className="space-y-3 text-center pb-6">
           <CardTitle className="text-3xl font-bold text-slate-800">Welcome Back</CardTitle>
           <CardDescription className="text-slate-600 text-base">
-            Sign in to your scientist account
+            Sign in with your Scientist or Admin account
           </CardDescription>
         </CardHeader>
         <CardContent className="px-8 pb-8">

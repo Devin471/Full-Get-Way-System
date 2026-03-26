@@ -207,5 +207,127 @@ module.exports = {
     approveScientist,
     disapproveScientist,
     getPendingScientists,
-    getOrganizationScientists
+    getOrganizationScientists,
+    // General admin helpers
+    approveUser: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const user = await User.findById(id);
+
+            if (!user) {
+                return res.status(404).json({
+                    status: 'error',
+                    message: 'User not found'
+                });
+            }
+
+            if (user.isApproved) {
+                return res.status(400).json({
+                    status: 'error',
+                    message: 'User is already approved'
+                });
+            }
+
+            user.isApproved = true;
+            user.isActive = true;
+            await user.save();
+
+            return res.status(200).json({
+                status: 'success',
+                message: 'User approved successfully',
+                data: {
+                    user: {
+                        id: user._id,
+                        name: user.name,
+                        email: user.email,
+                        role: user.role,
+                        isApproved: user.isApproved,
+                        isActive: user.isActive,
+                        approvedAt: new Date()
+                    }
+                }
+            });
+
+        } catch (error) {
+            console.error('Approve user error:', error);
+            return res.status(500).json({
+                status: 'error',
+                message: 'Failed to approve user'
+            });
+        }
+    },
+    disapproveUser: async (req, res) => {
+        try {
+            const { id } = req.params;
+            const { reason } = req.body;
+
+            const user = await User.findById(id);
+
+            if (!user) {
+                return res.status(404).json({
+                    status: 'error',
+                    message: 'User not found'
+                });
+            }
+
+            user.isApproved = false;
+            user.isActive = false;
+            await user.save();
+
+            return res.status(200).json({
+                status: 'success',
+                message: 'User disapproved successfully',
+                data: {
+                    user: {
+                        id: user._id,
+                        name: user.name,
+                        email: user.email,
+                        role: user.role,
+                        isApproved: user.isApproved,
+                        isActive: user.isActive,
+                        disapprovedAt: new Date(),
+                        reason: reason || 'Not specified'
+                    }
+                }
+            });
+
+        } catch (error) {
+            console.error('Disapprove user error:', error);
+            return res.status(500).json({
+                status: 'error',
+                message: 'Failed to disapprove user'
+            });
+        }
+    },
+    getPendingUsers: async (_req, res) => {
+        try {
+            const users = await User.find({
+                isApproved: false,
+                isActive: true
+            })
+                .select('name email role createdAt')
+                .sort({ createdAt: -1 });
+
+            return res.status(200).json({
+                status: 'success',
+                data: {
+                    users: users.map(user => ({
+                        id: user._id,
+                        name: user.name,
+                        email: user.email,
+                        role: user.role,
+                        createdAt: user.createdAt
+                    })),
+                    count: users.length
+                }
+            });
+
+        } catch (error) {
+            console.error('Get pending users error:', error);
+            return res.status(500).json({
+                status: 'error',
+                message: 'Failed to fetch pending users'
+            });
+        }
+    }
 };

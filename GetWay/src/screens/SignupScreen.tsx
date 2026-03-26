@@ -475,7 +475,7 @@ const SignupScreen: React.FC<SignupScreenProps> = ({ onSignupSuccess, onBack }) 
             await authService.register(registrationData);
 
             // Show success toast and redirect
-            showToastMessage('🎉 Account created successfully!', 'success');
+            showToastMessage('🎉 Account created! Please wait for admin approval before signing in.', 'success');
             setTimeout(() => {
                 onSignupSuccess();
             }, 1500);

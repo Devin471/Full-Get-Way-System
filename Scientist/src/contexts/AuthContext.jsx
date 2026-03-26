@@ -2,6 +2,9 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { authService } from '../services/authService';
 
 const AuthContext = createContext();
+const ALLOWED_WEBSITE_ROLES = ['scientist', 'admin', 'owner'];
+
+const isAllowedWebsiteRole = (role) => ALLOWED_WEBSITE_ROLES.includes(role);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -19,15 +22,19 @@ export const AuthProvider = ({ children }) => {
     // Check if user is logged in and verify token
     const initializeAuth = async () => {
       try {
-        // Check if there's a saved user in localStorage first
+        const token = authService.getToken();
+
+        // Only hydrate cached user when a token exists; otherwise force fresh login
         const savedUser = localStorage.getItem('scientistUser');
-        if (savedUser) {
+        if (token && savedUser) {
           try {
             setUser(JSON.parse(savedUser));
           } catch (error) {
             console.error('Error parsing saved user:', error);
-            localStorage.removeItem('scientistUser');
+            authService.clearAuthData();
           }
+        } else {
+          authService.clearAuthData();
         }
 
         if (authService.isAuthenticated()) {
@@ -35,20 +42,29 @@ export const AuthProvider = ({ children }) => {
             // Verify token with backend
             const response = await authService.verifyToken();
             if (response.status === 'success') {
-              setUser(response.data.user);
+              const verifiedUser = response.data.user;
+              if (isAllowedWebsiteRole(verifiedUser?.role)) {
+                setUser(verifiedUser);
+                localStorage.setItem('scientistUser', JSON.stringify(verifiedUser));
+              } else {
+                authService.clearAuthData();
+                setUser(null);
+              }
             } else {
               // Token is invalid, clear auth data
               authService.clearAuthData();
+              setUser(null);
             }
           } catch (error) {
             console.error('Token verification failed:', error);
-            // Don't clear user data on network errors, just log the error
-            console.log('Continuing with cached user data due to network error');
+            // On verification failure, force re-login to avoid auto-landing on dashboard with stale token
+            authService.clearAuthData();
+            setUser(null);
           }
         }
       } catch (error) {
         console.error('Auth initialization error:', error);
-        // Don't clear auth data on network errors during initialization
+        authService.clearAuthData();
       } finally {
         setIsLoading(false);
       }
@@ -62,6 +78,15 @@ export const AuthProvider = ({ children }) => {
       const response = await authService.login(credentials);
       if (response.status === 'success') {
         const userData = response.data.user;
+        if (!isAllowedWebsiteRole(userData?.role)) {
+          authService.clearAuthData();
+          setUser(null);
+          return {
+            success: false,
+            message: 'Only Scientist and Admin accounts can log in on this website.'
+          };
+        }
+
         setUser(userData);
         localStorage.setItem('scientistUser', JSON.stringify(userData));
         return { success: true, user: userData };

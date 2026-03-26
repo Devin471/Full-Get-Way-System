@@ -127,8 +127,8 @@ const userSchema = new mongoose.Schema({
     },
     isApproved: {
         type: Boolean,
-        // Default to true so accounts are usable immediately (removes manual approval flow)
-        default: true
+        // New users require admin approval before login
+        default: false
     },
     lastLogin: {
         type: Date

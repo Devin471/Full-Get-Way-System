@@ -48,6 +48,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onSignUp }) => {
             // Actual API login
             const authResponse = await authService.login({ email, password });
 
+            if (!authResponse.user.isApproved) {
+                Alert.alert(
+                    'Approval Pending',
+                    'An admin needs to approve your account before you can sign in. Please try again later.'
+                );
+                return;
+            }
+
             // Convert AuthUser to User for compatibility
             const user: User = {
                 id: authResponse.user.id,
@@ -104,8 +112,9 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onSignUp }) => {
         }
     };
 
-    const fillDemoCredentials = (role: UserRole) => {
-        const user = DEMO_USERS[role];
+    const fillDemoCredentials = (role: 'customer' | 'owner' | 'admin') => {
+        const demoRole = role === 'admin' ? 'owner' : role;
+        const user = DEMO_USERS[demoRole];
         setEmail(user.email);
         setPassword(user.password);
     };
@@ -179,6 +188,13 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, onSignUp }) => {
                         onPress={() => fillDemoCredentials('owner')}
                     >
                         <Text style={styles.demoButtonText}>Owner</Text>
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                        style={[styles.demoButton, { backgroundColor: COLORS.accent }]}
+                        onPress={() => fillDemoCredentials('admin')}
+                    >
+                        <Text style={styles.demoButtonText}>Admin</Text>
                     </TouchableOpacity>
                 </View>
             </View>
@@ -281,11 +297,13 @@ const styles = StyleSheet.create({
     demoButtons: {
         flexDirection: 'row',
         justifyContent: 'space-between',
+        flexWrap: 'wrap',
     },
     demoButton: {
-        flex: 1,
+        flexBasis: '31%',
         paddingVertical: SIZES.sm,
-        marginHorizontal: 4,
+        marginHorizontal: 2,
+        marginVertical: 4,
         borderRadius: 8,
         alignItems: 'center',
     },

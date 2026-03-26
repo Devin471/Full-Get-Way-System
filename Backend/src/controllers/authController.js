@@ -69,7 +69,9 @@ const register = async (req, res) => {
             name: name.trim(),
             email: email.toLowerCase().trim(),
             password,
-            role
+            role,
+            // Owners (admins) are auto-approved; others require approval
+            isApproved: role === 'owner'
         };
 
         // Add optional fields
@@ -102,11 +104,12 @@ const register = async (req, res) => {
         const user = new User(userData);
         await user.save();
 
-        const token = generateToken(user._id, user.role, user.organizationId);
+        // Only issue a token for accounts that are already approved (owners)
+        const token = user.isApproved ? generateToken(user._id, user.role, user.organizationId) : null;
 
         return res.status(201).json({
             status: 'success',
-            message: 'Registration successful',
+            message: user.isApproved ? 'Registration successful' : 'Registration submitted. Awaiting admin approval.',
             data: {
                 user: {
                     id: user._id,
@@ -117,7 +120,7 @@ const register = async (req, res) => {
                     isApproved: user.isApproved,
                     profile: user.profile || null
                 },
-                token
+                token: token || undefined
             }
         });
 
@@ -186,7 +189,13 @@ const login = async (req, res) => {
             });
         }
 
-        // Approval flow removed: accounts are usable immediately
+        // Require admin approval before allowing login (owners are auto-approved at creation)
+        if (!user.isApproved) {
+            return res.status(403).json({
+                status: 'error',
+                message: 'Account pending admin approval.'
+            });
+        }
 
         // Update last login
         await user.updateLastLogin();
